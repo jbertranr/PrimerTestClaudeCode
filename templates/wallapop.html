@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wallapop Search</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #13c1ac;
+      color: #fff;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.3px; }
+    header span { font-size: 1.6rem; }
+
+    main { max-width: 1100px; margin: 32px auto; padding: 0 16px; }
+
+    /* ── Search card ── */
+    .search-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px 28px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.08);
+      margin-bottom: 24px;
+    }
+
+    .search-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: #555; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 12px;
+      align-items: end;
+    }
+    .form-grid .query-field { grid-column: span 4; }
+
+    .field label {
+      display: block;
+      font-size: .78rem;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: .95rem;
+      color: #222;
+      background: #fafafa;
+      transition: border-color .15s;
+    }
+    .field input:focus, .field select:focus {
+      outline: none;
+      border-color: #13c1ac;
+      background: #fff;
+    }
+
+    .actions { display: flex; gap: 10px; margin-top: 16px; }
+
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: #13c1ac; color: #fff; }
+    .btn-primary:hover { opacity: .88; }
+    .btn-secondary { background: #eee; color: #555; }
+    .btn-secondary:hover { background: #e0e0e0; }
+
+    /* ── Status bar ── */
+    #status-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      font-size: .92rem;
+    }
+    #status-bar.visible { display: flex; }
+    #status-bar.error { border-left: 4px solid #e74c3c; }
+    #status-bar.success { border-left: 4px solid #13c1ac; }
+    #status-bar.loading { border-left: 4px solid #f39c12; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid #ddd;
+      border-top-color: #13c1ac;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ── */
+    #results-section { display: none; }
+    #results-section.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .results-header h2 { font-size: 1.05rem; font-weight: 700; }
+    .results-header .count-badge {
+      background: #13c1ac;
+      color: #fff;
+      border-radius: 20px;
+      padding: 3px 12px;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .export-btn {
+      font-size: .82rem;
+      padding: 6px 14px;
+      background: #f0faf9;
+      color: #13c1ac;
+      border: 1.5px solid #13c1ac;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .export-btn:hover { background: #e0f5f3; }
+
+    .table-wrapper { overflow-x: auto; border-radius: 10px; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      font-size: .88rem;
+    }
+    thead th {
+      background: #f9f9f9;
+      padding: 11px 14px;
+      text-align: left;
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      color: #666;
+      border-bottom: 2px solid #eee;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid #f0f0f0; transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f9fffe; }
+    tbody td { padding: 12px 14px; vertical-align: middle; }
+
+    .price-cell { font-weight: 700; color: #13c1ac; white-space: nowrap; }
+
+    .title-cell a {
+      color: #222;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .title-cell a:hover { color: #13c1ac; text-decoration: underline; }
+    .title-cell .desc {
+      font-size: .78rem;
+      color: #888;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+
+    .badge {
+      display: inline-block;
+      border-radius: 4px;
+      padding: 2px 8px;
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+    }
+    .badge-pro { background: #fff3cd; color: #856404; }
+    .badge-individual { background: #e8f4fd; color: #1565c0; }
+
+    .stars { color: #f39c12; font-size: .85rem; }
+    .review-count { font-size: .78rem; color: #888; }
+
+    .condition-pill {
+      display: inline-block;
+      border-radius: 12px;
+      padding: 2px 9px;
+      font-size: .73rem;
+      font-weight: 600;
+      background: #f0f0f0;
+      color: #555;
+    }
+
+    @media (max-width: 700px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid .query-field { grid-column: span 2; }
+    }
+    @media (max-width: 480px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .query-field { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>🛍️</span>
+  <h1>Wallapop Search</h1>
+</header>
+
+<main>
+
+  <!-- Search form -->
+  <div class="search-card">
+    <h2>Search criteria</h2>
+    <form id="search-form" onsubmit="doSearch(event)">
+      <div class="form-grid">
+
+        <div class="field query-field">
+          <label for="q">Product</label>
+          <input id="q" type="text" placeholder='e.g. "bicicleta de montaña", "iphone 13"' required />
+        </div>
+
+        <div class="field">
+          <label for="min-price">Min price (€)</label>
+          <input id="min-price" type="number" min="0" step="1" placeholder="0" />
+        </div>
+
+        <div class="field">
+          <label for="max-price">Max price (€)</label>
+          <input id="max-price" type="number" min="0" step="1" placeholder="No limit" />
+        </div>
+
+        <div class="field">
+          <label for="order">Sort by</label>
+          <select id="order">
+            <option value="newest">Newest first</option>
+            <option value="price_low_to_high">Price: low → high</option>
+            <option value="price_high_to_low">Price: high → low</option>
+            <option value="closest">Closest first</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="max-results">Max results</label>
+          <select id="max-results">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="40">40</option>
+            <option value="80">80</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Search Wallapop</button>
+        <button class="btn btn-secondary" type="button" onclick="resetForm()">Reset</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Status bar -->
+  <div id="status-bar">
+    <div id="status-spinner" class="spinner" style="display:none"></div>
+    <span id="status-text"></span>
+  </div>
+
+  <!-- Results -->
+  <section id="results-section">
+    <div class="results-header">
+      <h2 id="results-title">Results</h2>
+      <div style="display:flex;gap:10px;align-items:center">
+        <span id="count-badge" class="count-badge"></span>
+        <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product</th>
+            <th>Price</th>
+            <th>Location</th>
+            <th>Seller</th>
+            <th>Type</th>
+            <th>Reviews</th>
+            <th>Condition</th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  let lastResults = [];
+
+  async function doSearch(e) {
+    e.preventDefault();
+
+    const query     = document.getElementById("q").value.trim();
+    const minPrice  = document.getElementById("min-price").value;
+    const maxPrice  = document.getElementById("max-price").value;
+    const order     = document.getElementById("order").value;
+    const maxRes    = document.getElementById("max-results").value;
+
+    if (!query) return;
+
+    showStatus("loading", `Searching for "${query}"…`);
+    clearResults();
+
+    const params = new URLSearchParams({ query, order_by: order, max_results: maxRes });
+    if (minPrice) params.append("min_price", minPrice);
+    if (maxPrice) params.append("max_price", maxPrice);
+
+    try {
+      const res  = await fetch(`/api/search?${params}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        showStatus("error", "Error: " + (data.error || res.statusText));
+        return;
+      }
+
+      lastResults = data.results || [];
+      renderResults(query, lastResults);
+      showStatus("success", `Found ${lastResults.length} listing(s) for "${query}".`);
+    } catch (err) {
+      showStatus("error", "Network error — is the server running?");
+      console.error(err);
+    }
+  }
+
+  function renderResults(query, results) {
+    const tbody = document.getElementById("results-body");
+    tbody.innerHTML = "";
+
+    if (!results.length) {
+      document.getElementById("results-section").classList.remove("visible");
+      showStatus("success", `No listings found for "${query}". Try a different search.`);
+      return;
+    }
+
+    document.getElementById("results-title").textContent = `Results for "${query}"`;
+    document.getElementById("count-badge").textContent   = results.length;
+    document.getElementById("results-section").classList.add("visible");
+
+    results.forEach((item, i) => {
+      const tr = document.createElement("tr");
+
+      const stars   = item.seller_score
+        ? "★".repeat(Math.round(item.seller_score)) + "☆".repeat(5 - Math.round(item.seller_score))
+        : "–";
+      const badge   = item.seller_type === "professional"
+        ? `<span class="badge badge-pro">Pro</span>`
+        : `<span class="badge badge-individual">Individual</span>`;
+      const desc    = item.description
+        ? `<div class="desc">${escHtml(item.description)}</div>`
+        : "";
+
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td class="title-cell">
+          <a href="${escHtml(item.url)}" target="_blank" rel="noopener">${escHtml(item.title)}</a>
+          ${desc}
+        </td>
+        <td class="price-cell">${item.price.toFixed(2)} ${escHtml(item.currency)}</td>
+        <td>${escHtml(item.location)}</td>
+        <td>${escHtml(item.seller_name)}</td>
+        <td>${badge}</td>
+        <td>
+          <span class="stars">${stars}</span>
+          <br><span class="review-count">${item.seller_reviews} review${item.seller_reviews !== 1 ? "s" : ""}</span>
+        </td>
+        <td><span class="condition-pill">${escHtml(item.condition)}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function showStatus(type, msg) {
+    const bar     = document.getElementById("status-bar");
+    const text    = document.getElementById("status-text");
+    const spinner = document.getElementById("status-spinner");
+
+    bar.className = `visible ${type}`;
+    text.textContent = msg;
+    spinner.style.display = type === "loading" ? "block" : "none";
+  }
+
+  function clearResults() {
+    document.getElementById("results-section").classList.remove("visible");
+    document.getElementById("results-body").innerHTML = "";
+    lastResults = [];
+  }
+
+  function resetForm() {
+    document.getElementById("search-form").reset();
+    clearResults();
+    document.getElementById("status-bar").className = "";
+  }
+
+  function exportCSV() {
+    if (!lastResults.length) return;
+    const cols = ["title","price","currency","location","seller_name","seller_type","seller_reviews","seller_score","condition","url"];
+    const rows = [cols.join(",")];
+    lastResults.forEach(r => {
+      rows.push(cols.map(c => `"${String(r[c] ?? "").replace(/"/g,'""')}"`).join(","));
+    });
+    const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+    const a    = document.createElement("a");
+    a.href     = URL.createObjectURL(blob);
+    a.download = `wallapop-${document.getElementById("q").value.replace(/\s+/g,"-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function escHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+</script>
+
+</body>
+</html>
