@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>06 · Arquitectura Racional — Galería Bauhaus</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent:    #ffffff;
+      --bg:        #2a2a2a;
+      --text:      #f0f0f0;
+      --border:    rgba(255,255,255,0.08);
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ──────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 40px;
+      border-bottom: 3px solid var(--accent);
+      position: sticky; top: 0; z-index: 10;
+      background: var(--bg);
+    }
+    .logo {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .counter {
+      font-size: .82rem;
+      letter-spacing: .1em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ── Main ────────────────────────────────── */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 24px 32px;
+      gap: 28px;
+    }
+
+    /* ── Image frame ─────────────────────────── */
+    .img-frame {
+      width: 100%;
+      max-width: 1200px;
+      border: 3px solid var(--accent);
+      overflow: hidden;
+      position: relative;
+    }
+    .img-frame img {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      transition: transform .5s cubic-bezier(.25,.8,.25,1);
+    }
+    .img-frame:hover img { transform: scale(1.015); }
+
+    .img-meta {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 48px 28px 20px;
+      background: linear-gradient(transparent, rgba(0,0,0,.8));
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .img-titles { color: #fff; }
+    .img-subtitle {
+      font-size: .78rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .img-title { font-size: 1.5rem; font-weight: 900; letter-spacing: .04em; }
+    .slide-badge {
+      background: var(--accent);
+      color: var(--bg);
+      font-size: .72rem;
+      font-weight: 900;
+      letter-spacing: .14em;
+      padding: 6px 14px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      align-self: flex-end;
+    }
+
+    /* ── Navigation ──────────────────────────── */
+    .nav-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 30px;
+      border: 2px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      font-size: .88rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .nav-btn:hover { background: var(--accent); color: var(--bg); }
+    .nav-btn svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+    /* ── Dots ────────────────────────────────── */
+    .dots { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .dot {
+      display: inline-block;
+      width: 11px; height: 11px;
+      background: var(--border);
+      border: 2px solid var(--accent);
+      transition: background .2s, transform .2s;
+    }
+    .dot.active { background: var(--accent); transform: scale(1.3); }
+    .dots a { text-decoration: none; }
+    .dots a .dot:hover { background: var(--accent); opacity: .6; }
+
+    /* ── Keyboard hint ───────────────────────── */
+    .kb { font-size: .72rem; color: var(--accent); opacity: .6; letter-spacing: .06em; }
+    kbd {
+      background: var(--border);
+      border: 1px solid var(--accent);
+      padding: 1px 6px;
+      font-family: monospace;
+    }
+
+    /* ── Video section ───────────────────────── */
+    .video-section {
+      width: 100%;
+      max-width: 1200px;
+      border-top: 3px solid var(--accent);
+      padding-top: 24px;
+    }
+    .video-heading {
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .video-wrapper {
+      position: relative;
+      background: #000;
+      border: 2px solid var(--accent);
+      overflow: hidden;
+    }
+    .video-wrapper video {
+      width: 100%;
+      display: block;
+      max-height: 520px;
+      object-fit: contain;
+    }
+    .video-overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.5);
+      transition: opacity .3s;
+    }
+    .play-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: var(--accent);
+      color: var(--bg);
+      border: none;
+      padding: 20px 48px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: .9rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      box-shadow: 6px 6px 0 rgba(0,0,0,.4);
+      transition: transform .15s;
+    }
+    .play-btn:hover { transform: translate(-2px,-2px); box-shadow: 8px 8px 0 rgba(0,0,0,.5); }
+    .play-icon { font-size: 3rem; line-height: 1; }
+
+    .video-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .ctrl-btn {
+      padding: 8px 20px;
+      border: 2px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: .8rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .2s, color .2s;
+    }
+    .ctrl-btn:hover { background: var(--accent); color: var(--bg); }
+
+    .prog-wrap {
+      flex: 1; min-width: 120px; height: 6px;
+      background: var(--border);
+      border: 1px solid var(--accent);
+      cursor: pointer; position: relative; overflow: hidden;
+    }
+    .prog-fill { height: 100%; width: 0%; background: var(--accent); transition: width .15s linear; }
+    .time-label { font-size: .76rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
+
+    /* ── Footer ──────────────────────────────── */
+    footer {
+      padding: 14px 40px;
+      border-top: 3px solid var(--accent);
+      display: flex;
+      justify-content: space-between;
+      font-size: .72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: .7;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">Bauhaus · Galería</span>
+  <span class="counter">06 / 10</span>
+</header>
+
+<main>
+  <div class="img-frame">
+    <img src="images/image6.jpg" alt="Arquitectura Racional — Mies van der Rohe" loading="lazy">
+    <div class="img-meta">
+      <div class="img-titles">
+        <div class="img-subtitle">Mies van der Rohe</div>
+        <div class="img-title">Arquitectura Racional</div>
+      </div>
+      <div class="slide-badge">Diapositiva 06</div>
+    </div>
+  </div>
+
+  <nav class="nav-row">
+    <a href="page5.html" class="nav-btn">
+      <svg viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      Anterior
+    </a>
+    <div class="dots">
+      <a href="page1.html" title="La Bauhaus"><span class="dot"></span></a>
+            <a href="page2.html" title="Walter Gropius"><span class="dot"></span></a>
+            <a href="page3.html" title="La Forma Sigue a la Función"><span class="dot"></span></a>
+            <a href="page4.html" title="Teoría del Color"><span class="dot"></span></a>
+            <a href="page5.html" title="Tipografía Bauhaus"><span class="dot"></span></a>
+            <span class="dot active" title="Arquitectura Racional"></span>
+            <a href="page7.html" title="Diseño Industrial"><span class="dot"></span></a>
+            <a href="page8.html" title="Fotografía y Nuevos Medios"><span class="dot"></span></a>
+            <a href="page9.html" title="El Cierre: 1933"><span class="dot"></span></a>
+            <a href="page10.html" title="Legado Bauhaus"><span class="dot"></span></a>
+    </div>
+    <a href="page7.html" class="nav-btn">
+      Siguiente
+      <svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+    </a>
+  </nav>
+
+  <p class="kb">Navega con <kbd>←</kbd> y <kbd>→</kbd> o usa los botones</p>
+  
+</main>
+
+<footer>
+  <span>Bauhaus · Arte · Diseño · Arquitectura · 1919–1933</span>
+  <span>Arquitectura Racional · 06 / 10</span>
+</footer>
+
+<script>
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft')  location.href = 'page5.html';
+    if (e.key === 'ArrowRight') location.href = 'page7.html';
+  });
+</script>
+</body>
+</html>
